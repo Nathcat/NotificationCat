@@ -1,0 +1,19 @@
+{
+  "name": "backend",
+  "version": "0.0.0",
+  "private": "true",
+  "scripts": {
+    "configure": "cmake -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=true",
+    "build": "pnpm configure && cmake --build build",
+    "dev": "pnpm build && ./build/NotificationCat"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.29.0",
+      "onFail": "download"
+    }
+  },
+  "packageManager": "pnpm@12.29.0",
+  "type": "module"
+}
