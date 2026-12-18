@@ -5,4 +5,4 @@ WORKDIR /frontend
 
 COPY packages/frontend .
 
-CMD ["pnpm", "dev"]
+CMD ["pnpm", "dev", "--host"]

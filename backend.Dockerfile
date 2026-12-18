@@ -1,7 +1,17 @@
-FROM alpine:latest
-RUN apk add --no-cache make gcc g++ cmake pnpm
+FROM fedora:44 AS build
+RUN dnf install -y make gcc g++ cmake pnpm
 
-WORKDIR /backend
+WORKDIR /srv/backend
 COPY /packages/backend .
 
-CMD ["pnpm", "dev"]
+RUN pnpm build
+
+FROM fedora:44
+
+WORKDIR /srv/backend
+COPY --from=build /srv/backend/build .
+RUN dnf install -y cmake
+RUN cmake --install .
+
+CMD ["./NotificationCat"]
+
