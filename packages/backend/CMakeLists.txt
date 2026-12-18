@@ -9,9 +9,15 @@ find_path(APISERVER_HPP api/api.hpp REQUIRED)
 # Check that httplib is installed
 find_path(HTTPLIB_H httplib.h REQUIRED)
 
+# Find nlohmann JSON
+find_package(nlohmann_json 3.12.0 REQUIRED)
+
 add_executable(NotificationCat src/main.cpp)
 
 target_link_libraries(NotificationCat PUBLIC apiserver)
 target_include_directories(NotificationCat PUBLIC
   include
 )
+
+target_link_libraries(NotificationCat PRIVATE nlohmann_json::nlohmann_json)
+
