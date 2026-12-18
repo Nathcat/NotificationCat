@@ -1,8 +1,9 @@
-FROM alpine:latest
-RUN apk add --no-cache pnpm
+FROM fedora:44
+RUN dnf install -y npm
 
-WORKDIR /frontend
+WORKDIR /srv/frontend
 
 COPY packages/frontend .
+RUN npm install
 
-CMD ["pnpm", "dev", "--host"]
+CMD ["npm", "run", "dev", "--", "--host"]

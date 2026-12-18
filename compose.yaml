@@ -8,14 +8,14 @@ services:
     networks:
       - app
 
-  #frontend:
-  #  build:
-  #    context: .
-  #    dockerfile: frontend.Dockerfile
-  #  ports:
-  #    - "80:5173"
-  #  networks:
-  #    - app
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend.Dockerfile
+    ports:
+      - "80:5173"
+    networks:
+      - app
 
 networks:
   app:

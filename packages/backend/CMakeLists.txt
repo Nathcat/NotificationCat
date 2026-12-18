@@ -3,8 +3,8 @@ cmake_minimum_required(VERSION 4.3.0)
 project(NotificationCat)
 
 # Check that apiserver is installed
-find_path(APISERVER_LIB libapiserver.a REQUIRED)
-find_path(APISERVER_HPP api.hpp REQUIRED)
+find_library(APISERVER_LIB apiserver REQUIRED)
+find_path(APISERVER_HPP api/api.hpp REQUIRED)
 
 # Check that httplib is installed
 find_path(HTTPLIB_H httplib.h REQUIRED)
