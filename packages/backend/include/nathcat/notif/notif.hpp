@@ -47,14 +47,53 @@ inline void from_json(const nlohmann::json &j, Notification &n) {
 }
 
 /**
+ * @class IChannel
+ * @brief Base channel class.
+ *
+ */
+class IChannel {
+public:
+  /**
+   * @brief Get the name of this channel as it should appear in requests pushing
+   * to this channel
+   */
+  const virtual std::string name() = 0;
+
+  /**
+   * @brief Push a new notification into the channel for delivery
+   *
+   * @param n The notification to deliver
+   */
+  virtual void push(Notification n) = 0;
+
+  /**
+   * @brief Start the channel. This will spin up a number of threads which
+   * pull from the channel's internal queue to deliver notifications
+   *
+   * @param threadCount The number of delivery threads to start.
+   */
+  virtual void start(int threadCount);
+
+  /**
+   * @brief Start the channel. Equivalent to start(1).
+   */
+  virtual void start() = 0;
+
+  /**
+   * @brief Stop all executing delivery threads
+   */
+  virtual void stop() = 0;
+};
+
+/**
  * @brief Generic notification channel specification. Contains internal
  * threading, i.e. chanels are able to execute a number of threads to deliver
  * their own notifications
  *
- * @tparam T The specific notification type for this channel, must inherit from
- * nathcat::notifications::Notification
+ * @tparam T The specific notification type for this channel, must inherit
+ * from nathcat::notifications::Notification
  */
-template <typename T> class Channel {
+template <class T> class Channel {
   static_assert(
       std::is_base_of<Notification, T>::value,
       "Channel type must inherit from nathcat::notifications::Notification");
@@ -83,8 +122,6 @@ private:
   }
 
 public:
-  inline Channel() {}
-
   /**
    * @brief Transforms a generic notification type into the specific type
    * expected by this channel
@@ -102,8 +139,8 @@ public:
   virtual void deliver(T n) = 0;
 
   /**
-   * @brief Get the name of this channel as it should appear in requests pushing
-   * to this channel
+   * @brief Get the name of this channel as it should appear in requests
+   * pushing to this channel
    */
   const virtual std::string name() = 0;
 
