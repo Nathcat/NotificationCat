@@ -6,6 +6,7 @@
 #ifndef _NOTIF
 #define _NOTIF
 
+#include "nathcat/data/app.hpp"
 #include "nathcat/notif/exceptions.hpp"
 #include <cassert>
 #include <cstdint>
@@ -62,9 +63,10 @@ public:
   /**
    * @brief Push a new notification into the channel for delivery
    *
+   * @param app The DataCat app the notification is attached to
    * @param n The notification to deliver
    */
-  virtual void push(Notification n) = 0;
+  virtual void push(struct data::app app, Notification n) = 0;
 
   /**
    * @brief Start the channel. This will spin up a number of threads which
@@ -85,6 +87,11 @@ public:
   virtual void stop() = 0;
 };
 
+template <class T> struct notification_app_pair {
+  struct data::app app;
+  T notification;
+};
+
 /**
  * @brief Generic notification channel specification. Contains internal
  * threading, i.e. chanels are able to execute a number of threads to deliver
@@ -99,7 +106,7 @@ template <class T> class Channel {
       "Channel type must inherit from nathcat::notifications::Notification");
 
 private:
-  std::queue<T> queue;
+  std::queue<notification_app_pair<T>> queue;
   std::mutex queueMutex;
 
   std::vector<std::thread> threads;
@@ -112,7 +119,7 @@ private:
     while (running) {
       queueMutex.lock();
       if (queue.size() != 0) {
-        T n = queue.pop();
+        notification_app_pair<T> n = queue.pop();
         queueMutex.unlock();
         deliver(n);
       } else {
@@ -129,14 +136,15 @@ public:
    * @param n The notification to transform
    * @return The specific notification
    */
-  virtual T transform(Notification n) = 0;
+  virtual notification_app_pair<T> transform(struct data::app &app,
+                                             Notification &n) = 0;
 
   /**
    * @brief Deliver a notification
    *
    * @param n The notification to deliver
    */
-  virtual void deliver(T n) = 0;
+  virtual void deliver(notification_app_pair<T> &n) = 0;
 
   /**
    * @brief Get the name of this channel as it should appear in requests
@@ -144,9 +152,9 @@ public:
    */
   const virtual std::string name() = 0;
 
-  inline void push(Notification n) {
+  inline void push(struct data::app app, Notification n) {
     queueMutex.lock();
-    queue.push(transform(n));
+    queue.push(transform(app, n));
     queueMutex.unlock();
   }
 

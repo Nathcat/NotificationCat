@@ -14,6 +14,11 @@ find_package(nlohmann_json 3.12.0 REQUIRED)
 
 add_executable(NotificationCat src/main.cpp)
 
+target_sources(NotificationCat PRIVATE
+  src/endpoints/push_notification.cpp
+  src/server.cpp
+)
+
 target_link_libraries(NotificationCat PUBLIC apiserver)
 target_include_directories(NotificationCat PUBLIC
   include
