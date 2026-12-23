@@ -7,6 +7,7 @@
 #include <nathcat/util/abstract_container/httplib_request_header_container.hpp>
 #include <nathcat/util/abstract_container/httplib_request_param_container.hpp>
 #include <nlohmann/json.hpp>
+#include <thread>
 
 #define PARAMETER_CHANNEL "channel"
 #define DATACAT "https://data.nathcat.net"
@@ -30,12 +31,26 @@ void nathcat::notifications::endpoints::push_notification(
     return;
   }
 
-  httplib::Client app_auth_cli(DATACAT);
-  auto app_auth_res = app_auth_cli.Get(
-      DATACAT_APPS_AUTH,
-      httplib::Headers{
-          {"Authorization", req.get_header_value("Authorization")}});
+  std::cout << std::this_thread::get_id()
+            << " : Ready to make app auth request." << std::endl;
 
+  httplib::Result app_auth_res;
+
+  try {
+    httplib::Client app_auth_cli(DATACAT);
+    app_auth_res = app_auth_cli.Get(
+        DATACAT_APPS_AUTH,
+        httplib::Headers{
+            {"Authorization", req.get_header_value("Authorization")}});
+  } catch (std::exception &e) {
+    std::cout << std::this_thread::get_id()
+              << " : Exception in app auth request: " << e.what() << std::endl;
+    res.status = httplib::StatusCode::InternalServerError_500;
+    res.set_content("An error occurred while attempting to verify DataCat app "
+                    "authentication.",
+                    "text/plain");
+    return;
+  }
   struct data::app app;
 
   if (app_auth_res->status == httplib::StatusCode::Unauthorized_401) {
@@ -43,9 +58,32 @@ void nathcat::notifications::endpoints::push_notification(
     res.set_header("WWW-Authenticate", "Basic");
     res.set_content("App authentication failed", "text/plain");
     return;
+  } else if (app_auth_res->status == httplib::StatusCode::OK_200) {
+    try {
+      app = nlohmann::json::parse(app_auth_res->body).get<struct data::app>();
+    } catch (std::exception &e) {
+      std::cout << std::this_thread::get_id()
+                << " : Exception when parsing response from DataCat app auth : "
+                << e.what() << std::endl
+                << "\tResponse from DataCat was :" << std::endl
+                << "\t" << app_auth_res->body << std::endl;
+      res.status = httplib::StatusCode::InternalServerError_500;
+      res.set_content("An error occurred while attempting to parse app "
+                      "authentication response from DataCat.",
+                      "text/plain");
+      return;
+    }
   } else {
-    app = nlohmann::json(res.body).get<struct data::app>();
+    std::cout << std::this_thread::get_id()
+              << " : DataCat replied to app auth with " << app_auth_res->status
+              << std::endl;
+    res.status = httplib::StatusCode::InternalServerError_500;
+    res.set_content("Unexpected response from DataCat.", "text/plain");
+    return;
   }
+
+  std::cout << std::this_thread::get_id() << " : App auth completed."
+            << std::endl;
 
   //
   // Check that all required parameters are present.
@@ -57,13 +95,16 @@ void nathcat::notifications::endpoints::push_notification(
     return;
   }
 
+  std::cout << std::this_thread::get_id() << " : All parameters are present."
+            << std::endl;
+
   //
   // Extract the notification from the request body
   //
 
   Notification n;
   try {
-    n = nlohmann::json(req.body).get<Notification>();
+    n = nlohmann::json::parse(req.body).get<Notification>();
   } catch (std::exception &e) {
     res.status = httplib::StatusCode::BadRequest_400;
     res.set_content(
@@ -71,6 +112,9 @@ void nathcat::notifications::endpoints::push_notification(
         "text/plain");
     return;
   }
+
+  std::cout << std::this_thread::get_id()
+            << " : Notification extracted from body." << std::endl;
 
   //
   // Find the specified channel and push the notification
@@ -90,4 +134,7 @@ void nathcat::notifications::endpoints::push_notification(
   res.set_content(
       "The specified channel does not exist, or is not currently active!",
       "text/plain");
+
+  std::cout << std::this_thread::get_id()
+            << " : Notification pushed to channel." << std::endl;
 }

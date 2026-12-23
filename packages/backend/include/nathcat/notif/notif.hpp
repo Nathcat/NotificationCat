@@ -10,6 +10,7 @@
 #include "nathcat/notif/exceptions.hpp"
 #include <cassert>
 #include <cstdint>
+#include <iostream>
 #include <mutex>
 #include <nlohmann/json.hpp>
 #include <queue>
@@ -54,11 +55,13 @@ inline void from_json(const nlohmann::json &j, Notification &n) {
  */
 class IChannel {
 public:
+  virtual ~IChannel() = default;
+
   /**
    * @brief Get the name of this channel as it should appear in requests pushing
    * to this channel
    */
-  const virtual std::string name() = 0;
+  const virtual std::string name() const = 0;
 
   /**
    * @brief Push a new notification into the channel for delivery
@@ -74,7 +77,7 @@ public:
    *
    * @param threadCount The number of delivery threads to start.
    */
-  virtual void start(int threadCount);
+  virtual void start(int threadCount) = 0;
 
   /**
    * @brief Start the channel. Equivalent to start(1).
@@ -100,7 +103,7 @@ template <class T> struct notification_app_pair {
  * @tparam T The specific notification type for this channel, must inherit
  * from nathcat::notifications::Notification
  */
-template <class T> class Channel {
+template <class T> class Channel : public IChannel {
   static_assert(
       std::is_base_of<Notification, T>::value,
       "Channel type must inherit from nathcat::notifications::Notification");
@@ -116,10 +119,14 @@ private:
    * @brief Notification delivery loop
    */
   void run() {
+    std::cout << name() << " #" << std::this_thread::get_id()
+              << ": channel started." << std::endl;
+
     while (running) {
       queueMutex.lock();
       if (queue.size() != 0) {
-        notification_app_pair<T> n = queue.pop();
+        notification_app_pair<T> n = queue.front();
+        queue.pop();
         queueMutex.unlock();
         deliver(n);
       } else {
@@ -137,20 +144,20 @@ public:
    * @return The specific notification
    */
   virtual notification_app_pair<T> transform(struct data::app &app,
-                                             Notification &n) = 0;
+                                             Notification &n) const = 0;
 
   /**
    * @brief Deliver a notification
    *
    * @param n The notification to deliver
    */
-  virtual void deliver(notification_app_pair<T> &n) = 0;
+  virtual void deliver(notification_app_pair<T> &n) const = 0;
 
   /**
    * @brief Get the name of this channel as it should appear in requests
    * pushing to this channel
    */
-  const virtual std::string name() = 0;
+  const virtual std::string name() const = 0;
 
   inline void push(struct data::app app, Notification n) {
     queueMutex.lock();
@@ -163,7 +170,7 @@ public:
     running = true;
 
     for (int i = 0; i < threadCount; i++) {
-      threads.push_back(std::thread(this->run));
+      threads.push_back(std::thread([this]() { this->run(); }));
     }
   }
 

@@ -12,6 +12,9 @@ find_path(HTTPLIB_H httplib.h REQUIRED)
 # Find nlohmann JSON
 find_package(nlohmann_json 3.12.0 REQUIRED)
 
+# Find OpenSSL
+find_package(OpenSSL REQUIRED)
+
 add_executable(NotificationCat src/main.cpp)
 
 target_sources(NotificationCat PRIVATE
@@ -24,5 +27,16 @@ target_include_directories(NotificationCat PUBLIC
   include
 )
 
-target_link_libraries(NotificationCat PRIVATE nlohmann_json::nlohmann_json)
+target_link_libraries(NotificationCat PRIVATE
+  nlohmann_json::nlohmann_json
+  OpenSSL::SSL
+  OpenSSL::Crypto
+)
 
+
+#
+# Tests
+#
+project(test)
+add_executable(test test/test.cpp)
+target_include_directories(test PRIVATE include)

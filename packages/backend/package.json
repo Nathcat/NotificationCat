@@ -5,7 +5,8 @@
   "scripts": {
     "configure": "cmake -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=true",
     "build": "pnpm configure && cmake --build build",
-    "dev": "pnpm build && ./build/NotificationCat"
+    "dev": "pnpm build && ./build/NotificationCat",
+    "vg": "pnpm build && valgrind ./build/NotificationCat"
   },
   "devEngines": {
     "packageManager": {
